@@ -1,4 +1,5 @@
 using InsurancePremium.API.Services;
+using Microsoft.Extensions.FileProviders;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -29,6 +30,25 @@ app.UseSwaggerUI();
 
 // Use CORS before routing
 app.UseCors("AllowFrontend");
+
+// Serve the frontend production build (if present) from ../frontend/dist
+var distPath = Path.Combine(builder.Environment.ContentRootPath, "..", "frontend", "dist");
+if (Directory.Exists(distPath))
+{
+    var provider = new PhysicalFileProvider(distPath);
+    // Serve default files (index.html) and static files
+    app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = provider });
+    app.UseStaticFiles(new StaticFileOptions { FileProvider = provider });
+
+    // Fallback to index.html for SPA routes
+    app.MapFallback(async context =>
+    {
+        var index = Path.Combine(distPath, "index.html");
+        context.Response.ContentType = "text/html";
+        await context.Response.SendFileAsync(index);
+    });
+}
+
 app.UseHttpsRedirection();
 app.UseAuthorization();
 app.MapControllers();

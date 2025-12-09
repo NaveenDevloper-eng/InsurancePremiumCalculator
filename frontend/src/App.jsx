@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { calculatePremium } from './api'
+import './styles.css'
 
 const OCCUPATIONS = [
   'Cleaner',
@@ -21,22 +22,19 @@ export default function App() {
   const [error, setError] = useState(null)
   const [loading, setLoading] = useState(false)
 
-  // Helper to check all fields populated
   const allFilled = () => {
     return (
       name.trim() &&
-      ageNext.trim() &&
+      ageNext.toString().trim() &&
       dob.trim() &&
       occupation.trim() &&
-      deathCover.trim()
+      deathCover.toString().trim()
     )
   }
 
-  // Trigger calculation when occupation changes and all other fields are filled
   useEffect(() => {
     if (!allFilled()) return
 
-    // perform calculation
     const payload = {
       name: name.trim(),
       ageNextBirthday: parseInt(ageNext, 10),
@@ -81,63 +79,77 @@ export default function App() {
   }
 
   return (
-    <div style={{ fontFamily: 'Segoe UI, Arial', padding: 20, maxWidth: 700 }}>
-      <h2>Insurance Premium Calculator</h2>
-      <div style={{ display: 'grid', gap: 10 }}>
-        <label>
-          Name (required)
-          <input value={name} onChange={(e) => setName(e.target.value)} style={{ width: '100%' }} />
-        </label>
-
-        <label>
-          Age Next Birthday (required)
-          <input value={ageNext} onChange={(e) => setAgeNext(e.target.value)} style={{ width: '100%' }} type="number" />
-        </label>
-
-        <label>
-          Date of Birth (mm/YYYY) (required)
-          <input value={dob} onChange={(e) => setDob(e.target.value)} placeholder="02/1985" style={{ width: '100%' }} />
-        </label>
-
-        <label>
-          Usual Occupation (required)
-          <select value={occupation} onChange={(e) => setOccupation(e.target.value)} style={{ width: '100%' }}>
-            <option value="">-- choose occupation --</option>
-            {OCCUPATIONS.map((o) => (
-              <option key={o} value={o}>
-                {o}
-              </option>
-            ))}
-          </select>
-          <div style={{ fontSize: 12, color: '#666', marginTop: 6 }}>Changing this dropdown will trigger calculation if all fields are filled.</div>
-        </label>
-
-        <label>
-          Death - Sum Insured (required)
-          <input value={deathCover} onChange={(e) => setDeathCover(e.target.value)} style={{ width: '100%' }} type="number" />
-        </label>
-
-        <div>
-          <button onClick={handleManualCalculate} disabled={loading} style={{ marginRight: 8 }}>
-            Calculate
-          </button>
-          <button onClick={() => { setName(''); setAgeNext(''); setDob(''); setOccupation(''); setDeathCover(''); setResult(null); setError(null); }}>
-            Reset
-          </button>
-        </div>
-
-        {loading && <div>Calculating...</div>}
-        {error && <div style={{ color: 'red' }}>Error: {String(error)}</div>}
-
-        {result && (
-          <div style={{ padding: 12, border: '1px solid #ddd', marginTop: 10 }}>
-            <div><strong>Monthly Premium:</strong> {result.monthlyPremium}</div>
-            <div><strong>Annual Premium:</strong> {result.annualPremium}</div>
-            <div><strong>Occupation Rating:</strong> {result.occupationRating} (factor: {result.occupationFactor})</div>
-            <div><strong>Age used:</strong> {result.ageUsed}</div>
+    <div className="app-root">
+      <header className="site-header">
+        <div className="brand">
+          <div className="logo">🛡️</div>
+          <div>
+            <h1>Insurance Premium Calculator</h1>
+            <p className="tag">Quickly estimate monthly death premiums</p>
           </div>
-        )}
-      </div>
+        </div>
+      </header>
+
+      <main className="container">
+        <section className="card form-card">
+          <form className="form-grid" onSubmit={(e) => { e.preventDefault(); handleManualCalculate(); }}>
+            <div className="form-group">
+              <label>Name</label>
+              <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Full name" />
+            </div>
+
+            <div className="form-group">
+              <label>Age Next Birthday</label>
+              <input value={ageNext} onChange={(e) => setAgeNext(e.target.value)} type="number" min="0" />
+            </div>
+
+            <div className="form-group">
+              <label>Date of Birth (mm/YYYY)</label>
+              <input value={dob} onChange={(e) => setDob(e.target.value)} placeholder="02/1985" />
+            </div>
+
+            <div className="form-group">
+              <label>Usual Occupation</label>
+              <select value={occupation} onChange={(e) => setOccupation(e.target.value)}>
+                <option value="">-- choose occupation --</option>
+                {OCCUPATIONS.map((o) => (
+                  <option key={o} value={o}>{o}</option>
+                ))}
+              </select>
+              <small className="helper">Changing occupation triggers calculation when form is complete.</small>
+            </div>
+
+            <div className="form-group">
+              <label>Death - Sum Insured</label>
+              <input value={deathCover} onChange={(e) => setDeathCover(e.target.value)} type="number" min="0" placeholder="e.g. 100000" />
+            </div>
+
+            <div className="form-actions">
+              <button className="btn primary" type="submit" disabled={loading}> {loading ? 'Calculating...' : 'Calculate'}</button>
+              <button type="button" className="btn ghost" onClick={() => { setName(''); setAgeNext(''); setDob(''); setOccupation(''); setDeathCover(''); setResult(null); setError(null); }}>Reset</button>
+            </div>
+          </form>
+
+          {error && <div className="alert error">{error}</div>}
+        </section>
+
+        <aside className="card result-card">
+          <h3>Results</h3>
+          {!result && <p className="muted">No calculation yet. Fill the form and press Calculate.</p>}
+          {result && (
+            <div className="result-body">
+              <div className="result-row"><span>Monthly Premium</span><strong>₹ {result.monthlyPremium}</strong></div>
+              <div className="result-row"><span>Annual Premium</span><strong>₹ {result.annualPremium}</strong></div>
+              <div className="result-row"><span>Occupation Rating</span><strong>{result.occupationRating} (factor: {result.occupationFactor})</strong></div>
+              <div className="result-row"><span>Age Used</span><strong>{result.ageUsed}</strong></div>
+            </div>
+          )}
+        </aside>
+      </main>
+
+      <footer className="site-footer">
+        <small>© {new Date().getFullYear()} Insurance Calculator • Simple demo UI</small>
+      </footer>
     </div>
   )
 }
